@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calçados24h IA</title>
+    <!-- Scripts corrigidos (sem espaços extras) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background-color: #111827; /* bg-gray-900 */
+            color: white;
+        }
+    </style>
+</head>
+<body class="font-sans">
+    <div id="root">
+        <div class="flex items-center justify-center h-screen">
+            <div class="text-center">
+                <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-red-600 mx-auto mb-4"></div>
+                <p class="text-gray-400">Carregando...</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="text/babel">
+        const { useState, useRef, useEffect } = React;
+
+        function CalcadosApp() {
+            const [tab, setTab] = useState('chat');
+            const [mensagens, setMensagens] = useState([
+                { 
+                    id: 1, 
+                    tipo: 'bot', 
+                    texto: 'Olá! Bem-vindo à Calçados24h!\n\nSou sua assistente virtual Thay e estou aqui para ajudar com:\n\n1) Encontrar o calçado perfeito\n2) Informações sobre produtos\n3) Processar pedidos\n4) Suporte pós-venda\n5) Trocas e devoluções\n\nComo posso ajudá-lo hoje?', 
+                    hora: new Date().toLocaleTimeString().slice(0,5)
+                }
+            ]);
+            const [novaMensagem, setNovaMensagem] = useState('');
+            const [digitando, setDigitando] = useState(false);
+            const [carrinho, setCarrinho] = useState([]);
+            const [nomeCliente, setNomeCliente] = useState('');
+            const msgRef = useRef(null);
+
+            // Produtos com slugs para redirecionamento
+            const produtos = [
+                { id: 1, nome: 'Tênis Esportivo', preco: 129.90, estoque: 20, marca: 'SportMax', slug: 'tenis-esportivo-sportmax' },
+                { id: 2, nome: 'Sandália Rasteira', preco: 45.90, estoque: 15, marca: 'Confort', slug: 'sandalia-rasteira-confort' },
+                { id: 3, nome: 'Tamanco Flatform', preco: 89.90, estoque: 12, marca: 'Fashion', slug: 'tamanco-flatform-fashion' },
+                { id: 4, nome: 'Sapato Social', preco: 199.90, estoque: 8, marca: 'Executivo', slug: 'sapato-social-executivo' },
+                { id: 5, nome: 'Bota Coturno', preco: 159.90, estoque: 10, marca: 'Style', slug: 'bota-coturno-style' }
+            ];
+
+            const [vendas, setVendas] = useState([
+                { id: 1, cliente: 'Maria Silva', produto: 'Tênis Esportivo', total: 129.90, status: 'Enviado' },
+                { id: 2, cliente: 'João Santos', produto: 'Sandália Rasteira', total: 45.90, status: 'Processando' }
+            ]);
+
+            useEffect(() => {
+                if (msgRef.current) {
+                    msgRef.current.scrollTop = msgRef.current.scrollHeight;
+                }
+            }, [mensagens]);
+
+            const respostas = {
+                'tenis': 'Tênis Esportivo SportMax\nPreço: R$ 129,90\nEstoque: 20 unidades\n\nÓtimo para atividades físicas!',
+                'sandalia': 'Sandália Rasteira Confort\nPreço: R$ 45,90\nEstoque: 15 unidades\n\nPerfeita para o verão!',
+                'tamanco': 'Tamanco Flatform Fashion\nPreço: R$ 89,90\nEstoque: 12 unidades\n\nEstilo e conforto!',
+                'preco': 'Nossos preços:\n\n• Sandálias: R$ 45,90+\n• Tamancos: R$ 89,90+\n• Tênis: R$ 129,90+\n• Botas: R$ 159,90+\n• Sociais: R$ 199,90+\n\n10% desconto no PIX!',
+                'frete': 'Informações de entrega:\n\n• Frete grátis acima de R$ 99\n• Prazo: 3-7 dias úteis\n• Entrega em todo Brasil\n• Rastreamento incluído',
+                'troca': 'Política de trocas:\n\n• 30 dias para trocar\n• Produto sem uso\n• Etiquetas preservadas\n• Frete de devolução grátis',
+                'pedido': 'Para processar um pedido, vá para a aba "Vendas", informe seu nome e adicione os produtos desejados ao carrinho. Depois, clique em "Finalizar Pedido".',
+                'suporte': 'Nosso suporte pós-venda está disponível das 8h às 22h. Você pode entrar em contato via WhatsApp (11) 99999-9999 ou e-mail suporte@calcados24h.com.br.'
+            };
+
+            function processarMensagem(msg) {
+                const texto = msg.toLowerCase();
+                
+                for (const [palavra, resposta] of Object.entries(respostas)) {
+                    if (texto.includes(palavra)) {
+                        return resposta;
+                    }
+                }
+                
+                return 'Posso ajudá-lo com:\n\n• Produtos (tênis, sandálias, etc)\n• Preços e promoções\n• Frete e entrega\n• Processar pedidos\n• Trocas e devoluções\n\nO que você gostaria de saber?';
+            }
+
+            function enviarMensagem() {
+                if (!novaMensagem.trim()) return;
+
+                const msgUsuario = {
+                    id: Date.now(),
+                    tipo: 'usuario',
+                    texto: novaMensagem,
+                    hora: new Date().toLocaleTimeString().slice(0,5)
+                };
+
+                setMensagens(prev => [...prev, msgUsuario]);
+                setNovaMensagem('');
+                setDigitando(true);
+
+                setTimeout(() => {
+                    const msgBot = {
+                        id: Date.now() + 1,
+                        tipo: 'bot',
+                        texto: processarMensagem(novaMensagem),
+                        hora: new Date().toLocaleTimeString().slice(0,5)
+                    };
+                    
+                    setMensagens(prev => [...prev, msgBot]);
+                    setDigitando(false);
+                }, 1000);
+            }
+
+            function adicionarAoCarrinho(produto) {
+                const item = carrinho.find(i => i.id === produto.id);
+                if (item) {
+                    setCarrinho(carrinho.map(i => 
+                        i.id === produto.id ? {...i, quantidade: i.quantidade + 1} : i
+                    ));
+                } else {
+                    setCarrinho([...carrinho, {...produto, quantidade: 1}]);
+                }
+            }
+
+            function removerDoCarrinho(id) {
+                setCarrinho(carrinho.filter(item => item.id !== id));
+            }
+
+            function finalizarVenda() {
+                if (!nomeCliente.trim() || carrinho.length === 0) {
+                    alert('Preencha o nome do cliente e adicione produtos');
+                    return;
+                }
+
+                const total = carrinho.reduce((sum, item) => sum + (item.preco * item.quantidade), 0);
+                const novaVenda = {
+                    id: Date.now(),
+                    cliente: nomeCliente,
+                    produto: carrinho.map(i => `${i.nome} (${i.quantidade}x)`).join(', '),
+                    total: total,
+                    status: 'Processando'
+                };
+
+                setVendas([...vendas, novaVenda]);
+                setCarrinho([]);
+                setNomeCliente('');
+                alert('Pedido processado com sucesso!');
+            }
+
+            const totalCarrinho = carrinho.reduce((sum, item) => sum + (item.preco * item.quantidade), 0);
+
+            return (
+                <div className="max-w-4xl mx-auto bg-gray-800 shadow-lg rounded-lg overflow-hidden m-4 text-white">
+                    <div className="bg-black text-white p-4">
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center">
+                                <span className="text-red-600 font-bold">24h</span>
+                            </div>
+                            <div>
+                                <h1 className="text-xl font-bold">Calçados24h IA</h1>
+                                <p className="text-red-300 text-sm">Assistente Virtual Thay</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div className="flex border-b border-gray-700">
+                        <button
+                            onClick={() => setTab('chat')}
+                            className={`px-6 py-3 ${tab === 'chat' ? 'bg-red-600 text-white' : 'hover:bg-gray-700'}`}
+                        >
+                            Chat
+                        </button>
+                        <button
+                            onClick={() => setTab('vendas')}
+                            className={`px-6 py-3 ${tab === 'vendas' ? 'bg-red-600 text-white' : 'hover:bg-gray-700'}`}
+                        >
+                            Vendas
+                        </button>
+                    </div>
+
+                    <div className="h-96 md:h-[500px]">
+                        {tab === 'chat' && (
+                            <div className="h-full flex flex-col">
+                                <div ref={msgRef} className="flex-1 overflow-y-auto p-4 space-y-3">
+                                    {mensagens.map((msg) => (
+                                        <div key={msg.id} className={`flex ${msg.tipo === 'usuario' ? 'justify-end' : 'justify-start'}`}>
+                                            <div className={`max-w-md px-4 py-2 rounded-lg ${
+                                                msg.tipo === 'usuario' 
+                                                    ? 'bg-red-600 text-white' 
+                                                    : 'bg-gray-700 text-gray-100'
+                                            }`}>
+                                                <div className="text-xs opacity-70 mb-1">{msg.hora}</div>
+                                                <div className="whitespace-pre-line text-sm">{msg.texto}</div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                    
+                                    {digitando && (
+                                        <div className="flex justify-start">
+                                            <div className="px-4 py-2 rounded-lg bg-gray-700">
+                                                <div className="flex space-x-1">
+                                                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce"></div>
+                                                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0.1s'}}></div>
+                                                    <div className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{animationDelay: '0.2s'}}></div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                                
+                                <div className="p-4 border-t border-gray-700">
+                                    <div className="flex gap-2">
+                                        <input
+                                            type="text"
+                                            value={novaMensagem}
+                                            onChange={(e) => setNovaMensagem(e.target.value)}
+                                            placeholder="Digite sua pergunta..."
+                                            className="flex-1 p-3 border border-gray-600 rounded-lg bg-gray-800 text-white focus:outline-none focus:border-red-500"
+                                            onKeyPress={(e) => e.key === 'Enter' && enviarMensagem()}
+                                        />
+                                        <button
+                                            onClick={enviarMensagem}
+                                            className="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700"
+                                        >
+                                            Enviar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+
+                        {tab === 'vendas' && (
+                            <div className="p-4 h-full overflow-y-auto">
+                                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                                    <div>
+                                        <h3 className="text-lg font-semibold mb-4">Novo Pedido</h3>
+                                        
+                                        <input
+                                            type="text"
+                                            placeholder="Seu Nome"
+                                            value={nomeCliente}
+                                            onChange={(e) => setNomeCliente(e.target.value)}
+                                            className="w-full p-3 border border-gray-600 rounded-lg bg-gray-800 text-white mb-4"
+                                        />
+                                        
+                                        <h4 className="font-medium mb-2">Produtos Disponíveis</h4>
+                                        <div className="space-y-2 mb-4">
+                                            {produtos.map((produto) => (
+                                                <div key={produto.id} className="flex justify-between items-center p-3 bg-gray-700 rounded">
+                                                    <div>
+                                                        <a
+                                                            href={`https://www.calcados24h.com.br/${produto.slug}`}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="font-medium text-red-400 hover:underline hover:text-red-300 block"
+                                                        >
+                                                            {produto.nome}
+                                                        </a>
+                                                        <div className="text-sm text-gray-300">
+                                                            {produto.marca} - R$ {produto.preco.toFixed(2)} - Estoque: {produto.estoque}
+                                                        </div>
+                                                    </div>
+                                                    <button
+                                                        onClick={() => adicionarAoCarrinho(produto)}
+                                                        className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700"
+                                                    >
+                                                        Adicionar
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    </div>
+
+                                    <div>
+                                        <h3 className="text-lg font-semibold mb-4">Carrinho</h3>
+                                        
+                                        {carrinho.length === 0 ? (
+                                            <div className="text-center text-gray-400 py-8">
+                                                Carrinho vazio
+                                            </div>
+                                        ) : (
+                                            <>
+                                                <div className="space-y-2 mb-4">
+                                                    {carrinho.map((item) => (
+                                                        <div key={item.id} className="flex justify-between items-center p-3 bg-red-900 rounded">
+                                                            <div className="flex-1">
+                                                                <div className="font-medium">{item.nome}</div>
+                                                                <div className="text-sm text-gray-300">
+                                                                    Qtd: {item.quantidade} - R$ {(item.preco * item.quantidade).toFixed(2)}
+                                                                </div>
+                                                            </div>
+                                                            <button
+                                                                onClick={() => removerDoCarrinho(item.id)}
+                                                                className="px-2 py-1 bg-red-700 text-white rounded hover:bg-red-800 text-sm"
+                                                            >
+                                                                Remover
+                                                            </button>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                                
+                                                <div className="border-t border-gray-700 pt-4">
+                                                    <div className="flex justify-between mb-4">
+                                                        <span className="font-semibold">Total:</span>
+                                                        <span className="font-bold text-red-400 text-lg">R$ {totalCarrinho.toFixed(2)}</span>
+                                                    </div>
+                                                    
+                                                    <button
+                                                        onClick={finalizarVenda}
+                                                        className="w-full py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 font-semibold"
+                                                    >
+                                                        Finalizar Pedido
+                                                    </button>
+                                                </div>
+                                            </>
+                                        )}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        ReactDOM.render(<CalcadosApp />, document.getElementById('root'));
+    </script>
+</body>
+</html>
